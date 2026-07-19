@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
-import { useCallSession, useIPCListener } from '../hooks/useIPC';
+import { useCallSession, useIPCListener, useOverlay } from '../hooks/useIPC';
 import BaseLayout from '../layouts/BaseLayout';
 
 export default function Dashboard(): JSX.Element {
   const { startCall, stopCall, getAppStatus } = useCallSession();
+  const { toggleOverlay } = useOverlay();
   const [status, setStatus] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isOverlayLoading, setIsOverlayLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [transcription, setTranscription] = useState<string>('');
 
@@ -65,6 +67,17 @@ export default function Dashboard(): JSX.Element {
     }
   };
 
+  const handleToggleOverlay = async () => {
+    setIsOverlayLoading(true);
+    try {
+      await toggleOverlay();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setIsOverlayLoading(false);
+    }
+  };
+
   return (
     <BaseLayout title="Dashboard">
       <div className="space-y-8">
@@ -94,7 +107,7 @@ export default function Dashboard(): JSX.Element {
 
         <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
           <h2 className="text-xl font-semibold mb-6">Call Controls</h2>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <button
               onClick={handleStartCall}
               disabled={isLoading || status?.currentCallId}
@@ -109,7 +122,15 @@ export default function Dashboard(): JSX.Element {
             >
               {isLoading ? 'Stopping...' : '⏹ Stop Call'}
             </button>
+            <button
+              onClick={handleToggleOverlay}
+              disabled={isOverlayLoading}
+              className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 px-6 py-3 rounded-lg font-semibold transition-colors"
+            >
+              {isOverlayLoading ? 'Loading...' : '🚀 Toggle Overlay'}
+            </button>
           </div>
+          <p className="text-xs text-gray-400 mt-3">💡 Tip: Press Ctrl+Shift+O to toggle the overlay window</p>
         </div>
 
         {transcription && (

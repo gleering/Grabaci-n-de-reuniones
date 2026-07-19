@@ -44,6 +44,19 @@ const ipcApi = {
     return await ipcRenderer.invoke(IPC_CHANNELS.APP_STATUS_GET);
   },
 
+  // Overlay control
+  async showOverlay(): Promise<void> {
+    return await ipcRenderer.invoke(IPC_CHANNELS.OVERLAY_SHOW);
+  },
+
+  async hideOverlay(): Promise<void> {
+    return await ipcRenderer.invoke(IPC_CHANNELS.OVERLAY_HIDE);
+  },
+
+  async toggleOverlay(): Promise<void> {
+    return await ipcRenderer.invoke(IPC_CHANNELS.OVERLAY_TOGGLE);
+  },
+
   // Event listeners
   onTranscriptionUpdate(callback: (data: any) => void): void {
     ipcRenderer.on(IPC_CHANNELS.TRANSCRIPTION_UPDATE, (_event, data) => {

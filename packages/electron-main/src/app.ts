@@ -60,7 +60,7 @@ export class SalesCopiloApp {
     this.createMenu();
   }
 
-  private createOverlayWindow(): void {
+  createOverlayWindow(): void {
     if (this.overlayWindow) {
       this.overlayWindow.focus();
       return;
@@ -69,11 +69,14 @@ export class SalesCopiloApp {
     this.logger.info('Creating overlay window');
 
     this.overlayWindow = new BrowserWindow({
-      width: 400,
-      height: 600,
+      width: 450,
+      height: 700,
+      minWidth: 350,
+      minHeight: 400,
       alwaysOnTop: true,
       skipTaskbar: false,
       frame: true,
+      show: false,
       webPreferences: {
         preload: path.join(__dirname, 'preload.js'),
         nodeIntegration: false,
@@ -83,11 +86,18 @@ export class SalesCopiloApp {
 
     if (this.isDev) {
       this.overlayWindow.loadURL('http://localhost:3000/overlay');
+      this.overlayWindow.webContents.openDevTools({ mode: 'detach' });
     } else {
       this.overlayWindow.loadFile(
         path.join(__dirname, '../../renderer/.next/standalone/pages/overlay.html'),
       );
     }
+
+    this.overlayWindow.once('ready-to-show', () => {
+      if (this.overlayWindow) {
+        this.overlayWindow.show();
+      }
+    });
 
     this.overlayWindow.on('closed', () => {
       this.overlayWindow = null;

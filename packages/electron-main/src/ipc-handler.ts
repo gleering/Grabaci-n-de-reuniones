@@ -18,10 +18,18 @@ export interface IpcServices {
   logger: ILogger;
 }
 
+export interface IpcHandlerOptions {
+  mainWindow: BrowserWindow | null;
+  overlayWindow?: BrowserWindow | null;
+  onOverlayToggle?: () => void;
+}
+
 export class IpcHandler {
   constructor(
     private services: IpcServices,
     private mainWindow: BrowserWindow | null,
+    private overlayWindow?: BrowserWindow | null,
+    private onOverlayToggle?: () => void,
   ) {}
 
   setupHandlers(): void {
@@ -40,6 +48,11 @@ export class IpcHandler {
 
     // App Status
     ipcMain.handle(IPC_CHANNELS.APP_STATUS_GET, this.handleGetAppStatus.bind(this));
+
+    // Overlay
+    ipcMain.handle(IPC_CHANNELS.OVERLAY_SHOW, this.handleOverlayShow.bind(this));
+    ipcMain.handle(IPC_CHANNELS.OVERLAY_HIDE, this.handleOverlayHide.bind(this));
+    ipcMain.handle(IPC_CHANNELS.OVERLAY_TOGGLE, this.handleOverlayToggle.bind(this));
 
     this.setupEventForwarding();
   }
@@ -158,30 +171,58 @@ export class IpcHandler {
     }
   }
 
-  private setupEventForwarding(): void {
-    // Forward streaming events to renderer
-    this.services.streaming.on('transcription:updated', (event) => {
-      if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-        this.mainWindow.webContents.send(IPC_CHANNELS.TRANSCRIPTION_UPDATE, event.data);
+  private async handleOverlayShow(): Promise<void> {
+    this.services.logger.info('IPC: Overlay show requested');
+    if (this.onOverlayToggle) {
+      this.onOverlayToggle();
+    }
+  }
+
+  private async handleOverlayHide(): Promise<void> {
+    this.services.logger.info('IPC: Overlay hide requested');
+    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
+      this.overlayWindow.hide();
+    }
+  }
+
+  private async handleOverlayToggle(): Promise<void> {
+    this.services.logger.info('IPC: Overlay toggle requested');
+    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
+      if (this.overlayWindow.isVisible()) {
+        this.overlayWindow.hide();
+      } else {
+        this.overlayWindow.show();
       }
+    } else if (this.onOverlayToggle) {
+      this.onOverlayToggle();
+    }
+  }
+
+  private setupEventForwarding(): void {
+    const sendToWindow = (window: BrowserWindow | null | undefined, channel: string, data: any) => {
+      if (window && !window.isDestroyed()) {
+        window.webContents.send(channel, data);
+      }
+    };
+
+    this.services.streaming.on('transcription:updated', (event) => {
+      sendToWindow(this.mainWindow, IPC_CHANNELS.TRANSCRIPTION_UPDATE, event.data);
+      sendToWindow(this.overlayWindow, IPC_CHANNELS.TRANSCRIPTION_UPDATE, event.data);
     });
 
     this.services.streaming.on('ai:insights:update', (event) => {
-      if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-        this.mainWindow.webContents.send(IPC_CHANNELS.AI_INSIGHTS_UPDATE, event.data);
-      }
+      sendToWindow(this.mainWindow, IPC_CHANNELS.AI_INSIGHTS_UPDATE, event.data);
+      sendToWindow(this.overlayWindow, IPC_CHANNELS.AI_INSIGHTS_UPDATE, event.data);
     });
 
     this.services.streaming.on('call:metadata:update', (event) => {
-      if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-        this.mainWindow.webContents.send(IPC_CHANNELS.CALL_METADATA_UPDATE, event.data);
-      }
+      sendToWindow(this.mainWindow, IPC_CHANNELS.CALL_METADATA_UPDATE, event.data);
+      sendToWindow(this.overlayWindow, IPC_CHANNELS.CALL_METADATA_UPDATE, event.data);
     });
 
     this.services.streaming.on('settings:changed', (event) => {
-      if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-        this.mainWindow.webContents.send(IPC_CHANNELS.SETTINGS_UPDATED, event.data);
-      }
+      sendToWindow(this.mainWindow, IPC_CHANNELS.SETTINGS_UPDATED, event.data);
+      sendToWindow(this.overlayWindow, IPC_CHANNELS.SETTINGS_UPDATED, event.data);
     });
 
     this.services.logger.info('IPC event forwarding setup complete');
@@ -191,6 +232,8 @@ export class IpcHandler {
 export const createIpcHandler = (
   services: IpcServices,
   mainWindow: BrowserWindow | null,
+  overlayWindow?: BrowserWindow | null,
+  onOverlayToggle?: () => void,
 ): IpcHandler => {
-  return new IpcHandler(services, mainWindow);
+  return new IpcHandler(services, mainWindow, overlayWindow, onOverlayToggle);
 };

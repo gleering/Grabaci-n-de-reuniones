@@ -133,3 +133,24 @@ export function useCallHistory() {
 
   return { getHistory, deleteCall };
 }
+
+/**
+ * Hook for overlay control
+ */
+export function useOverlay() {
+  const ipc = useIPC();
+
+  const showOverlay = useCallback(async () => {
+    return await ipc.showOverlay();
+  }, [ipc]);
+
+  const hideOverlay = useCallback(async () => {
+    return await ipc.hideOverlay();
+  }, [ipc]);
+
+  const toggleOverlay = useCallback(async () => {
+    return await ipc.toggleOverlay();
+  }, [ipc]);
+
+  return { showOverlay, hideOverlay, toggleOverlay };
+}

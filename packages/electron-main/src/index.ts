@@ -96,6 +96,7 @@ async function main() {
 
     // 8. Setup IPC handlers
     const mainWindow = electronApp.getMainWindow();
+    const overlayWindow = electronApp.getOverlayWindow();
     const ipcHandler = createIpcHandler(
       {
         callSession: container.get('callSessionService'),
@@ -106,6 +107,14 @@ async function main() {
         logger,
       },
       mainWindow,
+      overlayWindow,
+      () => {
+        // Callback to create overlay window when requested
+        const current = electronApp.getOverlayWindow();
+        if (!current) {
+          electronApp.createOverlayWindow();
+        }
+      },
     );
     ipcHandler.setupHandlers();
     logger.info('IPC handlers setup complete');
