@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useCallSession, useIPCListener } from '../hooks/useIPC';
+import BaseLayout from '../layouts/BaseLayout';
 
-export default function Dashboard() {
+export default function Dashboard(): JSX.Element {
   const { startCall, stopCall, getAppStatus } = useCallSession();
   const [status, setStatus] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -12,14 +13,12 @@ export default function Dashboard() {
     loadStatus();
   }, []);
 
-  // Listen for transcription updates
   useIPCListener('transcription:update', (data: any) => {
     if (data.text) {
       setTranscription((prev) => prev + ' ' + data.text);
     }
   });
 
-  // Listen for AI insights
   useIPCListener('ai:insights:update', (data: any) => {
     console.log('AI Insights:', data);
   });
@@ -67,65 +66,61 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-8">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-4xl font-bold mb-8">Sales Copilot Desktop</h1>
+    <BaseLayout title="Dashboard">
+      <div className="space-y-8">
+        {error && (
+          <div className="bg-red-900 border border-red-700 text-red-100 p-4 rounded-lg">
+            <p className="font-semibold">Error</p>
+            <p>{error}</p>
+          </div>
+        )}
 
-        {/* Status Section */}
-        <div className="bg-gray-800 rounded-lg p-6 mb-8">
-          <h2 className="text-2xl font-semibold mb-4">Status</h2>
-          {error && <div className="bg-red-500 text-white p-3 rounded mb-4">{error}</div>}
-          {status && (
-            <div className="space-y-2 text-lg">
-              <p>
-                <span className="text-gray-400">Status:</span>{' '}
-                <span className="font-semibold">{status.status || 'idle'}</span>
-              </p>
-              {status.currentCallId && (
-                <p>
-                  <span className="text-gray-400">Call ID:</span>{' '}
-                  <span className="font-mono">{status.currentCallId}</span>
-                </p>
-              )}
-              <p>
-                <span className="text-gray-400">App Ready:</span>{' '}
-                <span>{status.isReady ? '✓ Yes' : '✗ No'}</span>
-              </p>
-            </div>
-          )}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <h3 className="text-sm font-medium text-gray-400 mb-2">Current Status</h3>
+            <p className="text-3xl font-bold capitalize">{status?.status || 'idle'}</p>
+          </div>
+          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <h3 className="text-sm font-medium text-gray-400 mb-2">App Ready</h3>
+            <p className="text-3xl font-bold">{status?.isReady ? '✓ Yes' : '✗ No'}</p>
+          </div>
+          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <h3 className="text-sm font-medium text-gray-400 mb-2">Active Call</h3>
+            <p className="text-lg font-mono text-blue-400">
+              {status?.currentCallId || 'None'}
+            </p>
+          </div>
         </div>
 
-        {/* Controls Section */}
-        <div className="bg-gray-800 rounded-lg p-6 mb-8">
-          <h2 className="text-2xl font-semibold mb-4">Call Controls</h2>
+        <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+          <h2 className="text-xl font-semibold mb-6">Call Controls</h2>
           <div className="flex gap-4">
             <button
               onClick={handleStartCall}
               disabled={isLoading || status?.currentCallId}
-              className="bg-green-600 hover:bg-green-700 disabled:bg-gray-600 px-6 py-3 rounded font-semibold"
+              className="bg-green-600 hover:bg-green-700 disabled:bg-gray-600 px-6 py-3 rounded-lg font-semibold transition-colors"
             >
-              {isLoading ? 'Starting...' : 'Start Call'}
+              {isLoading ? 'Starting...' : '▶ Start Call'}
             </button>
             <button
               onClick={handleStopCall}
               disabled={isLoading || !status?.currentCallId}
-              className="bg-red-600 hover:bg-red-700 disabled:bg-gray-600 px-6 py-3 rounded font-semibold"
+              className="bg-red-600 hover:bg-red-700 disabled:bg-gray-600 px-6 py-3 rounded-lg font-semibold transition-colors"
             >
-              {isLoading ? 'Stopping...' : 'Stop Call'}
+              {isLoading ? 'Stopping...' : '⏹ Stop Call'}
             </button>
           </div>
         </div>
 
-        {/* Transcription Section */}
         {transcription && (
-          <div className="bg-gray-800 rounded-lg p-6">
-            <h2 className="text-2xl font-semibold mb-4">Transcription</h2>
-            <div className="bg-gray-700 p-4 rounded text-gray-100 max-h-64 overflow-y-auto">
+          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <h2 className="text-xl font-semibold mb-4">Live Transcription</h2>
+            <div className="bg-gray-900 p-4 rounded border border-gray-700 max-h-64 overflow-y-auto">
               {transcription || 'Waiting for audio...'}
             </div>
           </div>
         )}
       </div>
-    </div>
+    </BaseLayout>
   );
 }
